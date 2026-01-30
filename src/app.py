@@ -2,7 +2,8 @@ import streamlit as st
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_community.document_loaders import WebBaseLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-
+from langchain_community.vectorstores import Chroma
+from langchain_openai import OpenAIEmbeddings
 
 
 
@@ -17,7 +18,10 @@ def get_vectorstore_from_website(url):
 
     text_splitter = RecursiveCharacterTextSplitter()
     doc_chunks = text_splitter.split_documents(doc) # split into chunks
-    return doc_chunks
+
+    # create vectorstore form the chunks
+    vector_store = Chroma.from_documents(documents=doc_chunks,embedding=OpenAIEmbeddings())
+    return vector_store
 
 # app configuration
 st.set_page_config(
@@ -41,8 +45,6 @@ if websiteurl is None or websiteurl=="":
     st.stop()
 
 document_chunks = get_vectorstore_from_website(websiteurl)
-with st.sidebar:
-    st.write(document_chunks)
 
 # user input area
 user_query = st.chat_input("Type your message here...")
