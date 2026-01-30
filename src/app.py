@@ -1,6 +1,9 @@
 import streamlit as st
 from langchain_core.messages import HumanMessage, AIMessage
 from langchain_community.document_loaders import WebBaseLoader
+from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+
 
 
 def get_response(user_input):
@@ -10,8 +13,11 @@ def get_response(user_input):
 def get_vectorstore_from_website(url):
     # get the texts from the website
     loader = WebBaseLoader(url)
-    docs = loader.load()
-    return docs
+    doc = loader.load()
+
+    text_splitter = RecursiveCharacterTextSplitter()
+    doc_chunks = text_splitter.split_documents(doc) # split into chunks
+    return doc_chunks
 
 # app configuration
 st.set_page_config(
@@ -34,9 +40,9 @@ if websiteurl is None or websiteurl=="":
     st.warning("Please enter a valid website URL in the sidebar to start chatting.")
     st.stop()
 
-documents = get_vectorstore_from_website(websiteurl)
+document_chunks = get_vectorstore_from_website(websiteurl)
 with st.sidebar:
-    st.write(documents)
+    st.write(document_chunks)
 
 # user input area
 user_query = st.chat_input("Type your message here...")
