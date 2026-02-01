@@ -3,7 +3,19 @@ from langchain_core.messages import HumanMessage, AIMessage
 from langchain_community.document_loaders import WebBaseLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.vectorstores import Chroma
-from langchain_openai import OpenAIEmbeddings
+from langchain_openai import OpenAIEmbeddings, ChatOpenAI
+from langchain_core.prompts import ChatPromptTemplate , MessagesPlaceholder
+from langchain.chains import (
+    create_history_aware_retriever , create_retrieval_chain
+)
+from langchain.chains.combine_documents import create_stuff_documents_chain
+
+
+
+# from langchain_community.embeddings import HuggingFaceEmbeddings
+# embedding = HuggingFaceEmbeddings(
+#     model_name="all-MiniLM-L6-v2"
+# )
 
 from dotenv import load_dotenv
 load_dotenv()  # Load environment variables from .env file
@@ -12,6 +24,35 @@ load_dotenv()  # Load environment variables from .env file
 def get_response(user_input):
     # Placeholder function to simulate response from website
     return "i don't know"
+
+def get_context_retriever_chain(vector_store):
+    llm = ChatOpenAI()
+    retriever = vector_store.as_retriever()
+
+    prompt = ChatPromptTemplate.from_messages([
+        MessagesPlaceholder(variable_name="chat_history"),
+        ("user","{input}"),
+        ("user","Given the above conversation, generate a search query to look up in order to get information relevant to the conversation")
+    ])
+
+    retriever_chain = create_history_aware_retriever(
+        llm=llm,
+        retriever=retriever,
+        prompt=prompt
+    )
+    return retriever_chain
+        
+
+def get_context_retriever_chain(retriever_chain):
+    llm = ChatOpenAI()
+    prompt = ChatPromptTemplate.from_messages([
+        ("system","Answer the user's questions based on the below context:\n\n{context}"),
+        MessagesPlaceholder(variable_name="chat_history"),
+        ("user","{input}"),
+    ])
+
+    stuff_docs_chain = create_stuff_documents_chain(llm,prompt)
+    return create_retrieval_chain(retriever_chain,stuff_docs_chain)
 
 def get_vectorstore_from_website(url):
     # get the texts from the website
@@ -23,6 +64,7 @@ def get_vectorstore_from_website(url):
 
     # create vectorstore form the chunks
     vector_store = Chroma.from_documents(documents=doc_chunks,embedding=OpenAIEmbeddings())
+    # vector_store = Chroma.from_documents(documents=doc_chunks,embedding=embedding)
     return vector_store
 
 # app configuration
@@ -46,7 +88,8 @@ if websiteurl is None or websiteurl=="":
     st.warning("Please enter a valid website URL in the sidebar to start chatting.")
     st.stop()
 
-document_chunks = get_vectorstore_from_website(websiteurl)
+vector_store = get_vectorstore_from_website(websiteurl)
+retriever_chain = get_context_retriever_chain(vector_store)
 
 # user input area
 user_query = st.chat_input("Type your message here...")
@@ -54,6 +97,8 @@ if user_query is not None and user_query!="":
     response = get_response(user_query)
     st.session_state.chat_history.append(HumanMessage(content=user_query))
     st.session_state.chat_history.append(AIMessage(content=response))
+
+    
     
 #conversation
 for message in st.session_state.chat_history:
