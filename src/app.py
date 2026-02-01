@@ -35,7 +35,7 @@ def get_response(user_query):
     return response["answer"]
 
 def get_context_retriever_chain(vector_store):
-    llm = ChatOpenAI()
+    llm = ChatOpenAI(model="gpt-4o-mini")
     retriever = vector_store.as_retriever()
 
     prompt = ChatPromptTemplate.from_messages([
@@ -53,7 +53,7 @@ def get_context_retriever_chain(vector_store):
         
 
 def get_context_retriever_chain(retriever_chain):
-    llm = ChatOpenAI()
+    llm = ChatOpenAI(model="gpt-4o-mini")
     prompt = ChatPromptTemplate.from_messages([
         ("system","Answer the user's questions based on the below context:\n\n{context}"),
         MessagesPlaceholder(variable_name="chat_history"),
@@ -63,6 +63,8 @@ def get_context_retriever_chain(retriever_chain):
     stuff_docs_chain = create_stuff_documents_chain(llm,prompt)
     return create_retrieval_chain(retriever_chain,stuff_docs_chain)
 
+
+@st.cache_resource
 def get_vectorstore_from_website(url):
     # get the texts from the website
     loader = WebBaseLoader(url)
@@ -72,7 +74,11 @@ def get_vectorstore_from_website(url):
     doc_chunks = text_splitter.split_documents(doc) # split into chunks
 
     # create vectorstore form the chunks
-    vector_store = Chroma.from_documents(documents=doc_chunks,embedding=OpenAIEmbeddings())
+    vector_store = Chroma.from_documents(
+        documents=doc_chunks,
+        embedding=OpenAIEmbeddings(model="text-embedding-3-small")
+    )
+
     # vector_store = Chroma.from_documents(documents=doc_chunks,embedding=embedding)
     return vector_store
 
