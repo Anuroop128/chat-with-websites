@@ -74,10 +74,7 @@ st.set_page_config(
 )
 st.title("💬 Chat with Websites")
 
-if "chat_history" not in st.session_state:
-    st.session_state.chat_history = [
-        AIMessage(content="Hello! I am a bot. How can I assist you today?"),
-    ]
+
 
 # Sidebar for website URL input
 with st.sidebar:
@@ -88,8 +85,19 @@ if websiteurl is None or websiteurl=="":
     st.warning("Please enter a valid website URL in the sidebar to start chatting.")
     st.stop()
 
-vector_store = get_vectorstore_from_website(websiteurl)
-retriever_chain = get_context_retriever_chain(vector_store)
+
+
+# session state
+if "chat_history" not in st.session_state:
+    st.session_state.chat_history = [
+        AIMessage(content="Hello! I am a bot. How can I assist you today?"),
+    ]
+if "vector_store" not in st.session_state:
+    st.session_state.vector_store = get_vectorstore_from_website(websiteurl)
+
+
+# create conversation chain
+retriever_chain = get_context_retriever_chain(st.session_state.vector_store)
 
 # user input area
 user_query = st.chat_input("Type your message here...")
