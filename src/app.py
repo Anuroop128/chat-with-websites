@@ -21,9 +21,18 @@ from dotenv import load_dotenv
 load_dotenv()  # Load environment variables from .env file
 
 
-def get_response(user_input):
-    # Placeholder function to simulate response from website
-    return "i don't know"
+def get_response(user_query):
+    """Placeholder function to simulate response from website"""
+    # create conversation chain
+    retriever_chain = get_context_retriever_chain(st.session_state.vector_store)
+    conversation_rag_chain = get_context_retriever_chain(retriever_chain)
+
+    response = conversation_rag_chain.invoke({
+        "chat_history": st.session_state.chat_history,
+        "input": user_query
+
+    })
+    return response["answer"]
 
 def get_context_retriever_chain(vector_store):
     llm = ChatOpenAI()
@@ -96,13 +105,14 @@ if "vector_store" not in st.session_state:
     st.session_state.vector_store = get_vectorstore_from_website(websiteurl)
 
 
-# create conversation chain
-retriever_chain = get_context_retriever_chain(st.session_state.vector_store)
+
+
 
 # user input area
 user_query = st.chat_input("Type your message here...")
 if user_query is not None and user_query!="":
     response = get_response(user_query)
+    st.write(response)
     st.session_state.chat_history.append(HumanMessage(content=user_query))
     st.session_state.chat_history.append(AIMessage(content=response))
 
